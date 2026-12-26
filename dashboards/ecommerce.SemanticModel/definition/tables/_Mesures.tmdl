@@ -1,0 +1,161 @@
+table _Mesures
+	lineageTag: adb00cab-5898-c7b6-283a-65b006a73a9d
+
+	/// Total des ventes, avant déduction des retours.
+	measure 'CA brut' = CALCULATE ( SUM ( fact_ventes[montant] ), fact_ventes[type_ligne] = "Vente" )
+		formatString: £#,0
+		displayFolder: Ventes
+		lineageTag: e68ab005-8386-48eb-9a39-46e932e42fb2
+
+	/// Ventes moins retours : le chiffre qui compte vraiment.
+	measure 'CA net' = SUM ( fact_ventes[montant] )
+		formatString: £#,0
+		displayFolder: Ventes
+		lineageTag: dbb1cb66-694c-8972-ddc2-d48f7e457479
+
+	/// Montant remboursé, affiché en positif.
+	measure 'Retours' = - CALCULATE ( SUM ( fact_ventes[montant] ), fact_ventes[type_ligne] = "Retour" )
+		formatString: £#,0
+		displayFolder: Ventes
+		lineageTag: 6333c9cc-f18f-2ce2-8e90-04afa8fc5f57
+
+	/// Part des ventes qui a été annulée ou renvoyée.
+	measure 'Taux de retour' = DIVIDE ( [Retours], [CA brut] )
+		formatString: 0.0 %
+		displayFolder: Ventes
+		lineageTag: 65b3ff11-25b1-25ab-a9ad-f39f9788cb31
+
+	/// Nombre de factures de vente distinctes.
+	measure 'Commandes' = CALCULATE ( DISTINCTCOUNT ( fact_ventes[facture] ), fact_ventes[type_ligne] = "Vente" )
+		formatString: #,0
+		displayFolder: Ventes
+		lineageTag: 681a1130-cd97-a8b4-aa68-365c053b13b7
+
+	/// Montant moyen d'une commande.
+	measure 'Panier moyen' = DIVIDE ( [CA brut], [Commandes] )
+		formatString: £#,0
+		displayFolder: Ventes
+		lineageTag: dc73d88d-b8c7-6ed5-bab1-f160742c12f6
+
+	/// CA net de la même période, un mois plus tôt. Si le mois est incomplet, on compare les mêmes jours.
+	measure 'CA mois précédent' =
+			VAR Debut = MIN ( dim_date[date] )
+			VAR Fin = MAX ( dim_date[date] )
+			VAR DebutPrec = EDATE ( Debut, -1 )
+			VAR FinPrec = IF ( Fin = EOMONTH ( Fin, 0 ), EOMONTH ( Fin, -1 ), EDATE ( Fin, -1 ) )
+			VAR PremierJour = CALCULATE ( MIN ( dim_date[date] ), REMOVEFILTERS ( dim_date ) )
+			RETURN
+			    IF (
+			        HASONEVALUE ( dim_date[annee_mois] ) && DebutPrec >= PremierJour,
+			        CALCULATE (
+			            [CA net],
+			            REMOVEFILTERS ( dim_date ),
+			            dim_date[date] >= DebutPrec && dim_date[date] <= FinPrec
+			        )
+			    )
+		formatString: £#,0
+		displayFolder: Évolution
+		lineageTag: a7d47c37-a1a4-3077-d0b6-afe89a857f94
+
+	/// Variation du CA net par rapport au mois précédent.
+	measure 'Évolution mensuelle' = IF ( NOT ISBLANK ( [CA mois précédent] ), DIVIDE ( [CA net] - [CA mois précédent], [CA mois précédent] ) )
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: Évolution
+		lineageTag: f879b58c-1cb5-5171-6878-9cca6f05df2b
+
+	/// CA net des mêmes jours, un an plus tôt. Vide si les données n'existent pas.
+	measure 'CA N-1' =
+			VAR Debut = MIN ( dim_date[date] )
+			VAR Fin = MAX ( dim_date[date] )
+			VAR DebutPrec = EDATE ( Debut, -12 )
+			VAR FinPrec = EDATE ( Fin, -12 )
+			VAR PremierJour = CALCULATE ( MIN ( dim_date[date] ), REMOVEFILTERS ( dim_date ) )
+			RETURN
+			    IF (
+			        DebutPrec >= PremierJour,
+			        CALCULATE (
+			            [CA net],
+			            REMOVEFILTERS ( dim_date ),
+			            dim_date[date] >= DebutPrec && dim_date[date] <= FinPrec
+			        )
+			    )
+		formatString: £#,0
+		displayFolder: Évolution
+		lineageTag: e094909d-1147-7dd8-1a52-1411a42ea44b
+
+	/// Variation du CA net par rapport à l'année précédente.
+	measure 'Évolution vs N-1' = IF ( NOT ISBLANK ( [CA N-1] ), DIVIDE ( [CA net] - [CA N-1], [CA N-1] ) )
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: Évolution
+		lineageTag: 866701c4-2fb8-6a41-5c67-4a4acad2141f
+
+	/// Clients identifiés ayant acheté au moins une fois.
+	measure 'Clients actifs' = CALCULATE ( DISTINCTCOUNT ( fact_ventes[client_id] ), fact_ventes[type_ligne] = "Vente", fact_ventes[client_id] <> 0 )
+		formatString: #,0
+		displayFolder: Clients
+		lineageTag: dbe4b671-287c-0b14-18e9-c5afbec82dce
+
+	/// Clients dont le premier achat connu a lieu dans la période.
+	measure 'Nouveaux clients' = CALCULATE ( [Clients actifs], fact_ventes[statut_client] = "Nouveau" )
+		formatString: #,0
+		displayFolder: Clients
+		lineageTag: d320452e-e3dd-fb4f-ff4e-47aace2b197f
+
+	/// Clients qui ont racheté un autre mois que celui de leur premier achat.
+	measure 'Clients récurrents' = CALCULATE ( [Clients actifs], fact_ventes[statut_client] = "Récurrent" )
+		formatString: #,0
+		displayFolder: Clients
+		lineageTag: 496d5419-736f-1678-0e32-2897399d418b
+
+	/// Nombre de clients identifiés dans la table client.
+	measure 'Nombre de clients' = CALCULATE ( COUNTROWS ( dim_client ), dim_client[client_id] <> 0 )
+		formatString: #,0
+		displayFolder: Clients
+		lineageTag: 3e27ea2b-8edf-7b62-7015-b265d415d1d6
+
+	/// Part des clients ayant passé au moins 2 commandes sur toute la période.
+	measure 'Taux de réachat' = DIVIDE ( CALCULATE ( [Nombre de clients], dim_client[frequence] >= 2 ), [Nombre de clients] )
+		formatString: 0.0 %
+		displayFolder: Clients
+		lineageTag: 61ec072b-1a74-1d48-1d6b-341d925f4071
+
+	/// Part du CA net total. Utile pour comparer pays et segments.
+	measure 'Part du CA' = DIVIDE ( [CA net], CALCULATE ( [CA net], ALLSELECTED () ) )
+		formatString: 0.0 %
+		displayFolder: Clients
+		lineageTag: b54ff15a-c9f5-9193-49ca-8e5e0d801414
+
+	/// Part des clients d'une cohorte encore actifs N mois plus tard.
+	measure 'Rétention' = IF ( HASONEVALUE ( agg_cohortes[mois_ecoules] ), DIVIDE ( SUM ( agg_cohortes[clients_actifs] ), SUM ( agg_cohortes[taille_cohorte] ) ) )
+		formatString: 0 %
+		displayFolder: Cohortes
+		lineageTag: 1637a67c-8bef-f256-c1e1-b4023f0f004a
+
+	/// CA net cumulé par client, 3 mois après le mois du premier achat.
+	measure 'LTV à 3 mois' = CALCULATE ( DIVIDE ( SUM ( agg_cohortes[ca_cumule] ), SUM ( agg_cohortes[taille_cohorte] ) ), agg_cohortes[mois_ecoules] = 3 )
+		formatString: £#,0
+		displayFolder: Cohortes
+		lineageTag: b8d41438-a51d-aaae-a6d9-3a810173cc19
+
+	/// DONNÉES INVENTÉES : le jeu d'origine ne contient pas de visites.
+	measure 'Sessions (simulées)' = SUM ( fact_sessions_simulees[sessions] )
+		formatString: #,0
+		displayFolder: Conversion simulée
+		lineageTag: f067895d-4b84-8447-0923-5117f8ed5cfa
+
+	/// DONNÉES INVENTÉES. Commandes / visites.
+	measure 'Taux de conversion (simulé)' = DIVIDE ( [Commandes], [Sessions (simulées)] )
+		formatString: 0.00 %
+		displayFolder: Conversion simulée
+		lineageTag: 6c915d70-860b-cf6d-b330-139e4af97d68
+
+	column Vide
+		dataType: string
+		isHidden
+		lineageTag: 0f18f350-7ce4-23d3-dd30-8e55048689db
+		summarizeBy: none
+		sourceColumn: Vide
+
+	partition _Mesures = m
+		mode: import
+		source = #table(type table [Vide = text], {})

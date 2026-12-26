@@ -1,0 +1,19 @@
+relationship e8d84a73-897d-33b3-fc90-d21b05712c14
+	fromColumn: fact_ventes.date
+	toColumn: dim_date.date
+
+relationship 1ff43939-58b0-7828-66fd-34485b47a8be
+	fromColumn: fact_ventes.produit_id
+	toColumn: dim_produit.produit_id
+
+relationship a8ea3323-b554-ce75-bb6c-1b8983899466
+	fromColumn: fact_ventes.client_id
+	toColumn: dim_client.client_id
+
+relationship 812698ad-6c7b-5304-acbd-f22d1bb9aa3c
+	fromColumn: fact_ventes.pays_id
+	toColumn: dim_pays.pays_id
+
+relationship 1ef440f9-5b09-b283-8f53-eb4c51543208
+	fromColumn: fact_sessions_simulees.date
+	toColumn: dim_date.date

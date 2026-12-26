@@ -1,0 +1,32 @@
+table dim_produit
+	lineageTag: 5ae35f14-ea3b-8019-0f86-6695dbae08b2
+
+	column produit_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e4e3b202-0109-12aa-22ce-ee68176750ee
+		summarizeBy: none
+		sourceColumn: produit_id
+
+	column code_produit
+		dataType: string
+		lineageTag: fd63cb32-d609-5acc-ef7b-e6ba0baae2d9
+		summarizeBy: none
+		sourceColumn: code_produit
+
+	column produit
+		dataType: string
+		lineageTag: 587f75b5-bfc4-32b2-be03-d625fab3da9e
+		summarizeBy: none
+		sourceColumn: produit
+
+	partition dim_produit = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DossierDonnees & "\dim_produit.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Types = Table.TransformColumnTypes(Entetes, {{"produit_id", Int64.Type}, {"code_produit", type text}, {"produit", type text}}, "en-US")
+				in
+					Types

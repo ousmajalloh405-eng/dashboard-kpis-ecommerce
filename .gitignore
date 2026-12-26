@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+data/raw/*.csv
+data/powerbi/*.csv
+# Fichiers locaux de Power BI
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+logs/

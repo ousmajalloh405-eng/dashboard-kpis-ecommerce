@@ -1,0 +1,3 @@
+/// Dossier qui contient les fichiers CSV. À modifier si le projet n'est pas directement dans C:\
+expression DossierDonnees = "C:\06-dashboard-kpis-ecommerce\data\powerbi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: ab511168-79db-6a91-d873-45d03bd63e7d

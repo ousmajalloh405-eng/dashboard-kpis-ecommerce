@@ -1,0 +1,108 @@
+// Mesures DAX du projet 6 : Dashboard KPIs E-commerce
+// Elles sont déjà dans ecommerce.pbip. Ce fichier sert à les lire et à les réviser.
+
+// [Ventes] Total des ventes, avant déduction des retours.
+CA brut =
+CALCULATE ( SUM ( fact_ventes[montant] ), fact_ventes[type_ligne] = "Vente" )
+
+// [Ventes] Ventes moins retours : le chiffre qui compte vraiment.
+CA net =
+SUM ( fact_ventes[montant] )
+
+// [Ventes] Montant remboursé, affiché en positif.
+Retours =
+- CALCULATE ( SUM ( fact_ventes[montant] ), fact_ventes[type_ligne] = "Retour" )
+
+// [Ventes] Part des ventes qui a été annulée ou renvoyée.
+Taux de retour =
+DIVIDE ( [Retours], [CA brut] )
+
+// [Ventes] Nombre de factures de vente distinctes.
+Commandes =
+CALCULATE ( DISTINCTCOUNT ( fact_ventes[facture] ), fact_ventes[type_ligne] = "Vente" )
+
+// [Ventes] Montant moyen d'une commande.
+Panier moyen =
+DIVIDE ( [CA brut], [Commandes] )
+
+// [Évolution] CA net de la même période, un mois plus tôt. Si le mois est incomplet, on compare les mêmes jours.
+CA mois précédent =
+VAR Debut = MIN ( dim_date[date] )
+VAR Fin = MAX ( dim_date[date] )
+VAR DebutPrec = EDATE ( Debut, -1 )
+VAR FinPrec = IF ( Fin = EOMONTH ( Fin, 0 ), EOMONTH ( Fin, -1 ), EDATE ( Fin, -1 ) )
+VAR PremierJour = CALCULATE ( MIN ( dim_date[date] ), REMOVEFILTERS ( dim_date ) )
+RETURN
+    IF (
+        HASONEVALUE ( dim_date[annee_mois] ) && DebutPrec >= PremierJour,
+        CALCULATE (
+            [CA net],
+            REMOVEFILTERS ( dim_date ),
+            dim_date[date] >= DebutPrec && dim_date[date] <= FinPrec
+        )
+    )
+
+// [Évolution] Variation du CA net par rapport au mois précédent.
+Évolution mensuelle =
+IF ( NOT ISBLANK ( [CA mois précédent] ), DIVIDE ( [CA net] - [CA mois précédent], [CA mois précédent] ) )
+
+// [Évolution] CA net des mêmes jours, un an plus tôt. Vide si les données n'existent pas.
+CA N-1 =
+VAR Debut = MIN ( dim_date[date] )
+VAR Fin = MAX ( dim_date[date] )
+VAR DebutPrec = EDATE ( Debut, -12 )
+VAR FinPrec = EDATE ( Fin, -12 )
+VAR PremierJour = CALCULATE ( MIN ( dim_date[date] ), REMOVEFILTERS ( dim_date ) )
+RETURN
+    IF (
+        DebutPrec >= PremierJour,
+        CALCULATE (
+            [CA net],
+            REMOVEFILTERS ( dim_date ),
+            dim_date[date] >= DebutPrec && dim_date[date] <= FinPrec
+        )
+    )
+
+// [Évolution] Variation du CA net par rapport à l'année précédente.
+Évolution vs N-1 =
+IF ( NOT ISBLANK ( [CA N-1] ), DIVIDE ( [CA net] - [CA N-1], [CA N-1] ) )
+
+// [Clients] Clients identifiés ayant acheté au moins une fois.
+Clients actifs =
+CALCULATE ( DISTINCTCOUNT ( fact_ventes[client_id] ), fact_ventes[type_ligne] = "Vente", fact_ventes[client_id] <> 0 )
+
+// [Clients] Clients dont le premier achat connu a lieu dans la période.
+Nouveaux clients =
+CALCULATE ( [Clients actifs], fact_ventes[statut_client] = "Nouveau" )
+
+// [Clients] Clients qui ont racheté un autre mois que celui de leur premier achat.
+Clients récurrents =
+CALCULATE ( [Clients actifs], fact_ventes[statut_client] = "Récurrent" )
+
+// [Clients] Nombre de clients identifiés dans la table client.
+Nombre de clients =
+CALCULATE ( COUNTROWS ( dim_client ), dim_client[client_id] <> 0 )
+
+// [Clients] Part des clients ayant passé au moins 2 commandes sur toute la période.
+Taux de réachat =
+DIVIDE ( CALCULATE ( [Nombre de clients], dim_client[frequence] >= 2 ), [Nombre de clients] )
+
+// [Clients] Part du CA net total. Utile pour comparer pays et segments.
+Part du CA =
+DIVIDE ( [CA net], CALCULATE ( [CA net], ALLSELECTED () ) )
+
+// [Cohortes] Part des clients d'une cohorte encore actifs N mois plus tard.
+Rétention =
+IF ( HASONEVALUE ( agg_cohortes[mois_ecoules] ), DIVIDE ( SUM ( agg_cohortes[clients_actifs] ), SUM ( agg_cohortes[taille_cohorte] ) ) )
+
+// [Cohortes] CA net cumulé par client, 3 mois après le mois du premier achat.
+LTV à 3 mois =
+CALCULATE ( DIVIDE ( SUM ( agg_cohortes[ca_cumule] ), SUM ( agg_cohortes[taille_cohorte] ) ), agg_cohortes[mois_ecoules] = 3 )
+
+// [Conversion simulée] DONNÉES INVENTÉES : le jeu d'origine ne contient pas de visites.
+Sessions (simulées) =
+SUM ( fact_sessions_simulees[sessions] )
+
+// [Conversion simulée] DONNÉES INVENTÉES. Commandes / visites.
+Taux de conversion (simulé) =
+DIVIDE ( [Commandes], [Sessions (simulées)] )

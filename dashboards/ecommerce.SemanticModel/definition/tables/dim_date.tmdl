@@ -1,0 +1,79 @@
+table dim_date
+	lineageTag: 2cafc356-7371-7ac2-925f-eddd5d37eda9
+	dataCategory: Time
+
+	column date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: 99d980de-95d4-3d2e-29ff-8800719ee258
+		summarizeBy: none
+		sourceColumn: date
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: 11479069-7873-ed4c-37fe-2ef8a31a849b
+		summarizeBy: none
+		sourceColumn: annee
+
+	column trimestre
+		dataType: string
+		lineageTag: 24703e1b-7d55-d9f4-a6bb-bf83af4c780d
+		summarizeBy: none
+		sourceColumn: trimestre
+
+	column mois_num
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f9f2ffd2-890d-2bc8-a3fc-efc1ca1bdd23
+		summarizeBy: none
+		sourceColumn: mois_num
+
+	column mois
+		dataType: string
+		lineageTag: 01b34d6b-c507-0d37-4f16-2b5208519eba
+		summarizeBy: none
+		sourceColumn: mois
+		sortByColumn: mois_num
+
+	column annee_mois
+		dataType: string
+		lineageTag: 180b3554-b328-cb7d-bf7b-81abe1b83790
+		summarizeBy: none
+		sourceColumn: annee_mois
+		sortByColumn: annee_mois_tri
+
+	column annee_mois_tri
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 83978046-bc34-bf00-9a02-629c89377503
+		summarizeBy: none
+		sourceColumn: annee_mois_tri
+
+	column jour_num
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5520fa40-b273-88de-d32d-f007015c0778
+		summarizeBy: none
+		sourceColumn: jour_num
+
+	column jour
+		dataType: string
+		lineageTag: 32874b27-dff4-7605-7494-d354397d1385
+		summarizeBy: none
+		sourceColumn: jour
+		sortByColumn: jour_num
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DossierDonnees & "\dim_date.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Types = Table.TransformColumnTypes(Entetes, {{"date", type date}, {"annee", Int64.Type}, {"trimestre", type text}, {"mois_num", Int64.Type}, {"mois", type text}, {"annee_mois", type text}, {"annee_mois_tri", Int64.Type}, {"jour_num", Int64.Type}, {"jour", type text}}, "en-US")
+				in
+					Types

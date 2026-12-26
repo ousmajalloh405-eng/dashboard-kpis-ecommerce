@@ -1,0 +1,18 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-FR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table _Mesures
+ref table dim_date
+ref table dim_produit
+ref table dim_pays
+ref table dim_client
+ref table fact_ventes
+ref table agg_cohortes
+ref table fact_sessions_simulees

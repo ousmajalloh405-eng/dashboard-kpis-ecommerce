@@ -1,0 +1,26 @@
+table dim_pays
+	lineageTag: 5d616447-d926-cafd-f23c-081e9cd6b7b9
+
+	column pays_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1b29d178-79ce-07e3-45a8-0da0443b8458
+		summarizeBy: none
+		sourceColumn: pays_id
+
+	column pays
+		dataType: string
+		lineageTag: a44ea972-9b54-e949-f5b8-6efa9f4cc839
+		summarizeBy: none
+		sourceColumn: pays
+
+	partition dim_pays = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DossierDonnees & "\dim_pays.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Types = Table.TransformColumnTypes(Entetes, {{"pays_id", Int64.Type}, {"pays", type text}}, "en-US")
+				in
+					Types

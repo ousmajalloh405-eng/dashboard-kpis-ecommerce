@@ -1,0 +1,98 @@
+table fact_ventes
+	lineageTag: 3dc20aff-0954-a955-df90-d5f03e752aca
+
+	column ligne_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fbd40158-994a-473a-1e85-25459747bc2b
+		summarizeBy: none
+		sourceColumn: ligne_id
+
+	column facture
+		dataType: string
+		lineageTag: 0fe4a2d5-3838-32b1-a15f-1cc93f304e44
+		summarizeBy: none
+		sourceColumn: facture
+
+	column date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		lineageTag: 4934d52a-4e72-33d3-c0a6-1fe06e8beea9
+		summarizeBy: none
+		sourceColumn: date
+
+	column heure
+		dataType: int64
+		formatString: 0
+		lineageTag: 2bb73c1f-01bd-2a09-f0d2-32e2cce6fb89
+		summarizeBy: none
+		sourceColumn: heure
+
+	column produit_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9be8785b-e2c3-ea51-fb39-632d5d7888c3
+		summarizeBy: none
+		sourceColumn: produit_id
+
+	column client_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cf3a24a1-8886-c86b-f059-a1337f87df72
+		summarizeBy: none
+		sourceColumn: client_id
+
+	column pays_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 811af4b8-8ba1-3101-01c1-fac50b0a5274
+		summarizeBy: none
+		sourceColumn: pays_id
+
+	column type_ligne
+		dataType: string
+		lineageTag: 385f8b45-9b71-09b8-1ba4-1db1831a125e
+		summarizeBy: none
+		sourceColumn: type_ligne
+
+	column statut_client
+		dataType: string
+		lineageTag: f471b9de-493b-974c-97ac-625ce295fcc3
+		summarizeBy: none
+		sourceColumn: statut_client
+
+	column quantite
+		dataType: int64
+		formatString: #,0
+		lineageTag: e5852a73-4867-408c-3411-827b969fb28e
+		summarizeBy: none
+		sourceColumn: quantite
+
+	column prix_unitaire
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 0e4fb985-f746-53da-9df9-98699cbb838d
+		summarizeBy: none
+		sourceColumn: prix_unitaire
+
+	column montant
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 8feb0c2c-2dc5-6f51-8efe-2f7fb56dcedc
+		summarizeBy: none
+		sourceColumn: montant
+
+	partition fact_ventes = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DossierDonnees & "\fact_ventes.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Types = Table.TransformColumnTypes(Entetes, {{"ligne_id", Int64.Type}, {"facture", type text}, {"date", type date}, {"heure", Int64.Type}, {"produit_id", Int64.Type}, {"client_id", Int64.Type}, {"pays_id", Int64.Type}, {"type_ligne", type text}, {"statut_client", type text}, {"quantite", Int64.Type}, {"prix_unitaire", type number}, {"montant", type number}}, "en-US")
+				in
+					Types

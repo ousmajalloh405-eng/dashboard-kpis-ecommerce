@@ -1,0 +1,95 @@
+table dim_client
+	lineageTag: c8130227-193b-8fc0-30ab-978e74b97288
+
+	column client_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b33a20ee-9e50-e952-279f-a7cd4c15124a
+		summarizeBy: none
+		sourceColumn: client_id
+
+	column code_client
+		dataType: string
+		lineageTag: e147caa3-9ee1-a01f-6dd4-6e0a1c98d328
+		summarizeBy: none
+		sourceColumn: code_client
+
+	column segment
+		dataType: string
+		lineageTag: 86311fe8-cd30-23af-34ea-9034ee0abeeb
+		summarizeBy: none
+		sourceColumn: segment
+
+	column premiere_commande
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: e8e25ce3-7d02-5faa-b84d-61c388098d75
+		summarizeBy: none
+		sourceColumn: premiere_commande
+
+	column derniere_commande
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 22ea36c0-139e-e877-5775-52d312e17959
+		summarizeBy: none
+		sourceColumn: derniere_commande
+
+	column frequence
+		dataType: int64
+		formatString: 0
+		lineageTag: 464f1ea3-48eb-831d-7638-4274f9e7fd2d
+		summarizeBy: none
+		sourceColumn: frequence
+
+	column montant_net
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 0942525b-f317-a438-08f3-19b397287a35
+		summarizeBy: none
+		sourceColumn: montant_net
+
+	column recence_jours
+		dataType: int64
+		formatString: 0
+		lineageTag: aafc9707-0f32-c0bc-fc95-d12f4ce13104
+		summarizeBy: none
+		sourceColumn: recence_jours
+
+	column note_r
+		dataType: int64
+		formatString: 0
+		lineageTag: 2bd790fc-bec8-8576-ff22-4bb1352b4898
+		summarizeBy: none
+		sourceColumn: note_r
+
+	column note_f
+		dataType: int64
+		formatString: 0
+		lineageTag: c818b7df-6289-3786-8335-39eaf746a980
+		summarizeBy: none
+		sourceColumn: note_f
+
+	column note_m
+		dataType: int64
+		formatString: 0
+		lineageTag: 025ef5aa-ec5a-5b76-6db5-482c7cbb84ee
+		summarizeBy: none
+		sourceColumn: note_m
+
+	column mois_cohorte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 0dbb3c38-a578-103b-5689-cb56fe860b04
+		summarizeBy: none
+		sourceColumn: mois_cohorte
+
+	partition dim_client = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DossierDonnees & "\dim_client.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Types = Table.TransformColumnTypes(Entetes, {{"client_id", Int64.Type}, {"code_client", type text}, {"segment", type text}, {"premiere_commande", type date}, {"derniere_commande", type date}, {"frequence", Int64.Type}, {"montant_net", type number}, {"recence_jours", Int64.Type}, {"note_r", Int64.Type}, {"note_f", Int64.Type}, {"note_m", Int64.Type}, {"mois_cohorte", type date}}, "en-US")
+				in
+					Types
