@@ -1,81 +1,94 @@
-# Dashboard KPIs E-commerce
+# E-commerce KPI Dashboard
 
-Un pipeline Python qui nettoie 541 909 lignes de ventes réelles, les range dans une base PostgreSQL en étoile et alimente un dashboard Power BI de 4 pages.
+A Python pipeline that cleans 541,909 real sales lines, loads them into a PostgreSQL star schema and feeds a 4-page Power BI dashboard.
 
-![Aperçu des résultats](images/apercu.png)
+![Results preview](images/apercu.png)
 
-*Aperçu généré en Python (`src/apercu.py`). Ce n'est pas une capture de Power BI.*
+*Preview generated in Python (`src/apercu.py`). This is not a Power BI screenshot.*
 
-## Problème métier
+## Problem
 
-Une boutique en ligne ne voit pas clairement ses performances : combien elle vend vraiment, à qui, et si ses clients reviennent. Excel ne suffit plus pour ce volume.
+An online store cannot clearly see how much it really sells, to whom, and whether its customers come back. Excel is no longer enough for this volume.
 
-## Résultats
+## Results
 
-Période : du 1er décembre 2010 au 9 décembre 2011.
+Period: December 1, 2010 to December 9, 2011.
 
-- **9,77 M£ de ventes nettes**, pour 19 773 commandes et un panier moyen de 518 £
-- **La fin d'année porte l'activité** : novembre 2011 atteint 1,43 M£, contre 0,48 M£ en avril
-- **Le Royaume-Uni représente 85 % des ventes**
-- **24 % des clients (les « Champions ») génèrent 67 % du CA** des clients identifiés
-- **756 clients « À risque »** ont rapporté 844 k£ et n'achètent plus récemment : c'est la première cible à relancer
-- **65 % des clients** ont passé au moins deux commandes
+- **£9.77M in net sales** from 19,773 orders, with an average basket of £518
+- **The end of the year drives the business:** £1.43M in November 2011, against £0.48M in April
+- **The United Kingdom makes 85% of sales**
+- **24% of customers (the "Champions") generate 67% of revenue** from identified customers
+- **756 "At risk" customers** brought in £844k and have not bought recently, so they are the first group to win back
+- **65% of customers** placed at least two orders
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[CSV brut<br/>541 909 lignes] --> B[ETL Python<br/>pandas]
-    B --> C[(PostgreSQL<br/>modèle en étoile)]
-    B --> D[Fichiers CSV propres]
-    D --> E[Power BI<br/>20 mesures DAX]
+    A[Raw CSV<br/>541,909 lines] --> B[Python ETL<br/>pandas]
+    B --> C[(PostgreSQL<br/>star schema)]
+    B --> D[Clean CSV files]
+    D --> E[Power BI<br/>20 DAX measures]
 ```
 
-Le modèle contient les ventes (`fact_ventes`) et quatre dimensions : date, produit, client et pays.
-
-## Installation
-
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env              # puis choisir un mot de passe
-python -m src.etl_pipeline        # nettoie les données (téléchargées si absentes)
-docker compose up -d              # lance PostgreSQL
-python -m src.db_setup            # charge la base
-python -m pytest                  # lance les tests
-```
-
-Le dashboard s'ouvre avec `dashboards/ecommerce.pbip` : voir le [guide Power BI](docs/GUIDE_POWER_BI.md).
-
-## Règles de nettoyage
-
-| Règle | Lignes retirées |
-|---|---|
-| Doublons exacts | 5 268 |
-| Prix nul ou négatif (ajustements de stock, dettes) | 2 512 |
-| Codes hors produits (port, frais bancaires, remises) | 2 921 |
-| **Lignes conservées** | **531 208** |
-
-Les annulations sont conservées avec un montant négatif. Les supprimer gonflerait le chiffre d'affaires de 476 k£.
-
-## Limites
-
-- **Conversion simulée.** Le jeu de données ne contient pas de visites du site. Elles sont inventées par le script pour montrer la méthode, sur une page à part et clairement signalée.
-- **Comparaison N-1 limitée** aux 9 premiers jours de décembre (+9,8 %), seuls jours présents sur deux années.
-- **15 % du CA net** vient d'achats sans code client. Il est compté dans les ventes, mais pas dans l'analyse des clients.
-- **Première cohorte à lire avec prudence** : les clients de décembre 2010 ont pu acheter avant le début des données.
-- **Actualisation quotidienne** : `scripts/run_daily.sh` est fourni, mais n'est pas déployé.
-- **Rapport Power BI** : sa structure est validée avec les schémas de Microsoft, mais l'affichage et les mesures DAX restent à contrôler dans Power BI Desktop.
+The model has one sales table (`fact_ventes`) and four dimensions: date, product, customer and country. The report pages cover the overview, customers, cohorts and a simulated conversion funnel.
 
 ## Technologies
 
 Python (pandas, SQLAlchemy), PostgreSQL, SQL, Power BI (DAX, Power Query), Docker, pytest
 
+## Installation and usage
+
+```bash
+git clone https://github.com/ousmajalloh405-eng/dashboard-kpis-ecommerce.git
+cd dashboard-kpis-ecommerce
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env              # then choose a password
+python -m src.etl_pipeline        # clean the data (downloaded if missing)
+docker compose up -d              # start PostgreSQL
+python -m src.db_setup            # load the database
+python -m pytest                  # 17 tests, 3 of them need the database
+```
+
+Open the dashboard with `dashboards/ecommerce.pbip`. See the [Power BI guide (in French)](docs/GUIDE_POWER_BI.md).
+
+## Project structure
+
+```
+src/          ETL, database loading and preview
+sql/          schema and analysis queries
+dashboards/   Power BI report (.pbip), DAX measures and theme
+tests/        automated tests
+docs/         Power BI guide
+scripts/      daily refresh script
+```
+
+## Cleaning rules
+
+| Rule | Lines removed |
+|---|---|
+| Exact duplicates | 5,268 |
+| Zero or negative price (stock adjustments, debts) | 2,512 |
+| Non-product codes (shipping, bank fees, discounts) | 2,921 |
+| **Lines kept** | **531,208** |
+
+Cancellations are kept with a negative amount. Removing them would inflate revenue by £476k.
+
+## Limitations
+
+- **Simulated conversion.** The dataset has no website visits. The script generates them to show the method, on a separate and clearly labelled page.
+- **Limited year-over-year comparison.** Only the first 9 days of December exist in both years (+9.8%).
+- **15% of net revenue** has no customer ID. It counts in sales but not in the customer analysis.
+- **The first cohort needs caution:** December 2010 customers may have bought before the data starts.
+- **Daily refresh:** `scripts/run_daily.sh` is provided but not deployed.
+- **Power BI report:** its structure is validated against Microsoft's schemas. The display and DAX measures still need a check in Power BI Desktop.
+
 ## Sources
 
-- Données : [Online Retail, UCI](https://archive.ics.uci.edu/dataset/352/online+retail), copie CSV hébergée par Databricks
-- Énoncé : projet 6 de [pimp-your-portfolio](https://github.com/gpenessot/pimp-your-portfolio), de Gaël Penessot
+- Data: [Online Retail, UCI](https://archive.ics.uci.edu/dataset/352/online+retail), CSV copy hosted by Databricks
+- Brief: project 6 of [pimp-your-portfolio](https://github.com/gpenessot/pimp-your-portfolio), by Gaël Penessot
 
-## Auteur
+## Author
 
-Ousmane Diallo : [LinkedIn](https://www.linkedin.com/in/ousmane-diallo-b8a2b83b9/) | [GitHub](https://github.com/ousmajalloh405-eng)
+Ousmane Diallo: [LinkedIn](https://www.linkedin.com/in/ousmane-diallo-b8a2b83b9/) | [GitHub](https://github.com/ousmajalloh405-eng)
